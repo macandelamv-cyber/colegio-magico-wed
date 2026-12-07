@@ -1,5 +1,5 @@
 // ==========================================
-// 1. CONFIGURACIÓN DE SUPABASE (COMPLETÁ AQUÍ)
+// 1. CONFIGURACIÓN DE SUPABASE
 // ==========================================
 const SUPABASE_URL = "https://suwnzfjtmlggpcjlvdge.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_P_bIoGuRQT4tSpjIJFsbsQ_EeNo5Ckt";
@@ -28,6 +28,14 @@ const state = {
   message: "",
   error: ""
 };
+
+const SECTIONS_ORDER = [
+  "Principales de Hogwarts",
+  "Secundarios de Hogwarts",
+  "Escenas Principales",
+  "Criaturas Mágicas",
+  "Batallas y Momentos Épicos"
+];
 
 const TRIVIA_QUESTIONS = [
   {
@@ -258,9 +266,6 @@ async function equipItem(itemId, category) {
   notify("¡Equipado en tu perfil!");
 }
 
-const VERTICAL_FRAME_URL = "./Figurita vertical.png";
-const HORIZONTAL_FRAME_URL = "./Figurita horizontal.png";
-
 function getPokemonStyleCardArt(card, unlocked = true) {
   const qty = state.myCardsMap.get(card.id) || 0;
   const isHorizontal =
@@ -309,6 +314,7 @@ function getPokemonStyleCardArt(card, unlocked = true) {
       </div>
     </div>`;
 }
+
 function pickWeightedCard() {
   const totalWeight = state.cardsCatalog.reduce((acc, c) => acc + (c.drop_weight || 10), 0);
   let r = Math.random() * totalWeight;
@@ -490,9 +496,9 @@ async function adminCreateCard(numberCode, name, albumSection, rarity, emoji, im
   if (!name) return notify("Poné un nombre para la figurita.", true);
   const weight = rarity === "Épica" ? 15 : rarity === "Rara" ? 45 : 120;
   const { error } = await sb.from("collectible_cards").insert([{
-    number_code: numberCode || "#099",
+    number_code: numberCode || "#061",
     name,
-    album_section: albumSection || "Personajes",
+    album_section: albumSection || "Principales de Hogwarts",
     rarity: rarity || "Común",
     emoji: emoji || "🃏",
     image_url: imageUrl || null,
@@ -722,7 +728,7 @@ function render() {
         ${renderShopSection("🪄 Varitas Mágicas", "wand")}
         ${renderShopSection("🦉 Mascotas", "pet")}
       </div>`;
-} else if (state.tab === "album") {
+  } else if (state.tab === "album") {
     const knownSections = new Set(SECTIONS_ORDER);
     const extraSections = [...new Set(state.cardsCatalog.map((c) => c.album_section).filter((sec) => sec && !knownSections.has(sec)))];
     const allSections = [...SECTIONS_ORDER, ...extraSections];
@@ -803,7 +809,7 @@ function render() {
                   <div class="font-bold text-base">${st.magic_name} ${st.is_vip ? "⭐" : ""}</div>
                   <div class="text-xs text-slate-400 mt-1">Casa: <span class="text-slate-200">${st.house}</span></div>
                   <div class="text-xs text-slate-400">Patronus: <span class="text-slate-200">${st.patronus}</span></div>
-                  <div class="text-xs text-indigo-300 mt-1">🏆 ${st.house_points} pts · 🪙 ${st.galleons}G</div>
+                  <div class="text-xs text-indigo-300 mt-1">${st.house_points} pts · 🪙 ${st.galleons}G</div>
                 </div>
                 <button onclick="toggleFriend('${st.id}')" class="mt-4 w-full py-1.5 rounded-xl text-xs font-semibold ${isFriend ? "bg-slate-800 text-slate-200" : "bg-amber-500 text-slate-950"}">
                   ${isFriend ? "✓ En tu lista de amigos" : "+ Agregar amigo"}
@@ -816,7 +822,7 @@ function render() {
     bodyHtml = `
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 max-w-2xl">
         <h2 class="text-xl font-bold text-amber-300 mb-1">🎲 Trivia Mágica Diaria</h2>
-        <p class="text-xs text-slate-400 mb-5">Respondé las 3 preguntas (1 vez cada 24 horas). Cada acierto suma +10 Galeones y +5 Puntos de Casa.</p>
+        <p class="text-xs text-slate-400 mb-5">Respondé las 3 preguntas (1 vez cada 24 horas). Cada acierto da +10 Galeones y +5 Puntos de Casa.</p>
         <form id="triviaForm" class="space-y-5">
           ${TRIVIA_QUESTIONS.map((item, qIdx) => `
             <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
@@ -839,21 +845,20 @@ function render() {
   } else if (state.tab === "support") {
     bodyHtml = `
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 max-w-2xl">
-        <h2 class="text-xl font-bold text-amber-300 mb-2">💛 Apoyar al Colegio / Pase VIP</h2>
+        <h2 class="text-xl font-bold text-amber-300 mb-2">💛 Apoyar al Colegio Mágico / VIP</h2>
         <p class="text-sm text-slate-300 mb-4">
-          Todo el contenido principal, juegos y álbum son gratuitos. Si querés apoyar el proyecto o conseguir ítems/ventajas estéticas más rápido, podés hacer un aporte voluntario y enviarme tu comprobante junto a tu <strong>Nombre Mágico</strong>.
+          Todo el juego se puede disfrutar gratis. Si querés colaborar con el mantenimiento del proyecto o activar beneficios VIP, podés hacerlo por estos medios:
         </p>
         <div class="flex flex-wrap gap-3 mb-5">
           <a href="https://link.mercadopago.com.ar" target="_blank" rel="noreferrer" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm">
-            Mercado Pago (Argentina)
+            Mercado Pago
           </a>
           <a href="https://paypal.me" target="_blank" rel="noreferrer" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-sm">
-            PayPal / Internacional
+            PayPal
           </a>
         </div>
-        <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 space-y-1">
-          <div>• Tu Nombre Mágico actual es: <strong class="text-amber-300">${s.magic_name}</strong></div>
-          <div>• Una vez verificado el pago, te activo el estado VIP o te acredito tus Galeones desde el panel.</div>
+        <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400">
+          Cuando hagas un aporte, enviá tu comprobante y tu Nombre Mágico (<strong class="text-amber-300">${s.magic_name}</strong>) para que te activemos el estado VIP o te carguemos Galeones.
         </div>
       </div>`;
   } else if (state.tab === "admin") {
@@ -861,7 +866,7 @@ function render() {
       <div class="space-y-6">
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
           <h2 class="text-xl font-bold text-amber-300 mb-1">⚙️ Panel de Administración</h2>
-          <p class="text-xs text-slate-400 mb-4">Acá podés ver usuarios y PINs, acreditar Galeones/Puntos por actividades de WhatsApp y activar VIP.</p>
+          <p class="text-xs text-slate-400 mb-4">Acá podés ver usuarios y PINs, sumar o restar Galeones y Puntos de Casa, y activar VIP.</p>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
               <thead>
@@ -872,7 +877,7 @@ function render() {
                   <th class="py-2 pr-3">Galeones</th>
                   <th class="py-2 pr-3">Puntos</th>
                   <th class="py-2 pr-3">VIP</th>
-                  <th class="py-2">Cargar rápido (+20G / +10pts)</th>
+                  <th class="py-2">Acciones rápidas</th>
                 </tr>
               </thead>
               <tbody>
@@ -881,17 +886,17 @@ function render() {
                     <td class="py-2.5 pr-3 font-semibold">${st.magic_name}</td>
                     <td class="py-2.5 pr-3 font-mono text-slate-300">${st.pin_code}</td>
                     <td class="py-2.5 pr-3">${st.house}</td>
-                    <td class="py-2.5 pr-3 text-amber-300">${st.galleons}</td>
+                    <td class="py-2.5 pr-3 text-amber-300">🪙 ${st.galleons}</td>
                     <td class="py-2.5 pr-3 text-indigo-300">${st.house_points}</td>
                     <td class="py-2.5 pr-3">
                       <button onclick='adminToggleVip(${JSON.stringify(st).replace(/'/g, "&#39;")})' class="px-2 py-1 rounded ${st.is_vip ? "bg-amber-500 text-slate-950 font-semibold" : "bg-slate-800 text-slate-300"}">
-                        ${st.is_vip ? "VIP" : "No"}
+                        ${st.is_vip ? "⭐ VIP" : "Normal"}
                       </button>
                     </td>
-                    <td class="py-2.5">
-                      <button onclick="adminAdjustBalance('${st.id}', 20, 10, 'Actividad en WhatsApp')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium">
-                        +20G / +10pts
-                      </button>
+                    <td class="py-2.5 flex flex-wrap gap-1">
+                      <button onclick="adminAdjustBalance('${st.id}', 50, 0, 'Premio de Administración')" class="px-2 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white">+50G</button>
+                      <button onclick="adminAdjustBalance('${st.id}', 0, 20, 'Puntos de Clase')" class="px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white">+20 pts</button>
+                      <button onclick="adminAdjustBalance('${st.id}', -20, 0, 'Ajuste de saldo')" class="px-2 py-1 rounded bg-rose-800 hover:bg-rose-700 text-white">-20G</button>
                     </td>
                   </tr>
                 `).join("")}
@@ -902,7 +907,7 @@ function render() {
 
         <div class="grid md:grid-cols-2 gap-6">
           <form id="newItemForm" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
-            <h3 class="font-bold text-amber-300">➕ Nuevo Ítem (Varita / Mascota)</h3>
+            <h3 class="font-bold text-amber-300">➕ Nuevo Ítem en Callejón Diagon</h3>
             <input id="itemName" placeholder="Nombre del ítem" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" required />
             <div class="grid grid-cols-3 gap-2">
               <select id="itemCat" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm">
@@ -919,30 +924,31 @@ function render() {
             <div class="grid grid-cols-2 gap-2">
               <input id="itemPrice" type="number" placeholder="Precio en Galeones" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
               <label class="flex items-center gap-2 text-xs text-slate-300 px-2">
-                <input id="itemVip" type="checkbox" /> Solo VIP / Apoyo
+                <input id="itemVip" type="checkbox" /> Solo VIP
               </label>
             </div>
-            <input id="itemImg" placeholder="Link de imagen (opcional)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
             <input id="itemDesc" placeholder="Descripción corta" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm">Guardar Ítem</button>
           </form>
 
           <form id="newCardForm" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
-            <h3 class="font-bold text-amber-300">➕ Nueva Figurita del Álbum</h3>
+            <h3 class="font-bold text-amber-300">➕ Nueva Figurita en el Álbum</h3>
             <div class="grid grid-cols-3 gap-2">
-              <input id="cardNum" placeholder="#025" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
-              <input id="cardName" placeholder="Nombre figurita" class="col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" required />
+              <input id="cardNum" placeholder="#061" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+              <input id="cardName" placeholder="Nombre de la figurita" class="col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" required />
             </div>
             <div class="grid grid-cols-3 gap-2">
-              <input id="cardSec" placeholder="Sección" value="Personajes" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+              <select id="cardSec" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm">
+                ${SECTIONS_ORDER.map((sec) => `<option value="${sec}">${sec}</option>`).join("")}
+              </select>
               <select id="cardRarity" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm">
                 <option>Común</option>
                 <option>Rara</option>
                 <option>Épica</option>
               </select>
-              <input id="cardEmoji" placeholder="Emoji (🃏)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+              <input id="cardEmoji" placeholder="Emoji (🧙‍♂️)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
             </div>
-            <input id="cardImg" placeholder="Link de imagen (opcional)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+            <input id="cardImgUrl" placeholder="URL o ruta de imagen (opcional)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
             <input id="cardDesc" placeholder="Descripción corta" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm">Guardar Figurita</button>
           </form>
@@ -1000,7 +1006,7 @@ function render() {
         document.getElementById("itemRarity").value,
         document.getElementById("itemPrice").value,
         document.getElementById("itemVip").checked,
-        document.getElementById("itemImg").value,
+        "",
         document.getElementById("itemDesc").value
       );
     });
@@ -1016,17 +1022,16 @@ function render() {
         document.getElementById("cardSec").value,
         document.getElementById("cardRarity").value,
         document.getElementById("cardEmoji").value,
-        document.getElementById("cardImg").value,
+        document.getElementById("cardImgUrl").value,
         document.getElementById("cardDesc").value
       );
     });
   }
 }
 
-// Restaurar sesión si había una abierta
 (async function init() {
   const savedId = localStorage.getItem("lunaris_student_id");
-  if (savedId && !SUPABASE_URL.includes("PEGA_AQUI")) {
+  if (savedId && !SUPABASE_URL.includes("PEGA_AQUI") && !SUPABASE_ANON_KEY.includes("PEGA_AQUI")) {
     const { data } = await sb.from("students").select("*").eq("id", savedId).maybeSingle();
     if (data) {
       state.student = data;
