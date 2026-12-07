@@ -3,6 +3,8 @@
 // ==========================================
 const SUPABASE_URL = "https://suwnzfjtmlggpcjlvdge.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_P_bIoGuRQT4tSpjIJFsbsQ_EeNo5Ckt";
+const VERTICAL_FRAME_URL = "./Figurita vertical.png";
+const HORIZONTAL_FRAME_URL = "./Figurita horizontal.png";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -256,6 +258,57 @@ async function equipItem(itemId, category) {
   notify("¡Equipado en tu perfil!");
 }
 
+const VERTICAL_FRAME_URL = "./Figurita vertical.png";
+const HORIZONTAL_FRAME_URL = "./Figurita horizontal.png";
+
+function getPokemonStyleCardArt(card, unlocked = true) {
+  const qty = state.myCardsMap.get(card.id) || 0;
+  const isHorizontal =
+    card.album_section === "Escenas Principales" ||
+    card.album_section === "Batallas y Momentos Épicos";
+
+  const frameUrl = isHorizontal ? HORIZONTAL_FRAME_URL : VERTICAL_FRAME_URL;
+  const aspectClass = isHorizontal ? "aspect-[4/3]" : "aspect-[3/4.2]";
+
+  const centerContent = !unlocked
+    ? `<div class="flex flex-col items-center justify-center text-slate-700">
+         <span class="text-4xl mb-1">🔒</span>
+         <span class="text-[10px] font-bold uppercase tracking-wider">Bloqueada</span>
+       </div>`
+    : card.image_url
+      ? `<img src="${card.image_url}" alt="${card.name}" class="w-full h-full object-cover rounded-md" />`
+      : `<div class="text-5xl drop-shadow">${card.emoji || "✨"}</div>`;
+
+  return `
+    <div class="relative w-full ${aspectClass} rounded-xl overflow-hidden shadow-xl select-none bg-slate-950 border border-amber-500/30 ${unlocked ? "" : "opacity-75 grayscale"}">
+      <img src="${encodeURI(frameUrl)}" alt="Marco" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+
+      <div class="relative z-10 h-full flex flex-col justify-between px-5 pt-5 pb-5">
+        <div class="flex items-start justify-between gap-2">
+          <span class="mt-1 px-2 py-0.5 rounded-full bg-amber-950/90 text-amber-200 border border-amber-400/50 text-[10px] font-extrabold uppercase tracking-wider shadow">
+            ${card.rarity}
+          </span>
+          <span class="w-11 h-11 rounded-full bg-gradient-to-b from-amber-800 to-amber-950 text-amber-100 border-2 border-amber-300/80 flex items-center justify-center text-xs font-extrabold shadow-md">
+            ${card.number_code}
+          </span>
+        </div>
+
+        <div class="my-2 flex-1 flex items-center justify-center overflow-hidden rounded-lg bg-amber-50/90 border border-amber-900/35 shadow-inner p-1">
+          ${centerContent}
+        </div>
+
+        <div class="bg-amber-100/95 border border-amber-900/40 rounded-lg px-2.5 py-1.5 text-slate-950 shadow">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-extrabold text-xs leading-tight truncate">${unlocked ? card.name : "Figurita secreta"}</span>
+            <span class="text-[11px] font-extrabold text-amber-900 shrink-0">${unlocked ? `x${qty}` : "0"}</span>
+          </div>
+          <p class="text-[10px] leading-tight text-slate-800 line-clamp-2 mt-0.5">
+            ${unlocked ? (card.description || card.album_section) : card.album_section}
+          </p>
+        </div>
+      </div>
+    </div>`;
+}
 function pickWeightedCard() {
   const totalWeight = state.cardsCatalog.reduce((acc, c) => acc + (c.drop_weight || 10), 0);
   let r = Math.random() * totalWeight;
@@ -669,12 +722,16 @@ function render() {
         ${renderShopSection("🪄 Varitas Mágicas", "wand")}
         ${renderShopSection("🦉 Mascotas", "pet")}
       </div>`;
-  } else if (state.tab === "album") {
+} else if (state.tab === "album") {
+    const knownSections = new Set(SECTIONS_ORDER);
+    const extraSections = [...new Set(state.cardsCatalog.map((c) => c.album_section).filter((sec) => sec && !knownSections.has(sec)))];
+    const allSections = [...SECTIONS_ORDER, ...extraSections];
+
     bodyHtml = `
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
-            <h2 class="text-xl font-bold text-amber-300">🃏 Álbum de Figuritas</h2>
+            <h2 class="text-xl font-bold text-amber-300">🃏 Álbum de Figuritas (${state.myCardsMap.size}/${state.cardsCatalog.length})</h2>
             <p class="text-xs text-slate-400">Abrí sobres de 3 figuritas: 1 gratis cada 2 días o por 80 Galeones. Las repetidas devuelven Galeones.</p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -688,15 +745,13 @@ function render() {
         </div>
 
         ${state.lastPackOpened ? `
-          <div class="mb-6 p-4 rounded-2xl bg-amber-950/30 border border-amber-500/40">
+          <div class="mb-8 p-4 rounded-2xl bg-amber-950/30 border border-amber-500/40">
             <div class="text-sm font-bold text-amber-300 mb-3">¡Último sobre abierto!</div>
-            <div class="grid sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
               ${state.lastPackOpened.map((entry) => `
-                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                  <div class="text-2xl">${entry.card.emoji}</div>
-                  <div class="font-bold text-sm mt-1">${entry.card.number_code} · ${entry.card.name}</div>
-                  <div class="text-xs text-slate-400">${entry.card.rarity} · ${entry.card.album_section}</div>
-                  <div class="text-xs mt-1 ${entry.isDuplicate ? "text-amber-300" : "text-emerald-400"}">
+                <div>
+                  ${getPokemonStyleCardArt(entry.card, true)}
+                  <div class="text-xs mt-1.5 text-center font-semibold ${entry.isDuplicate ? "text-amber-300" : "text-emerald-400"}">
                     ${entry.isDuplicate ? `Repetida (+${entry.dupBonus}G)` : "¡Nueva!"}
                   </div>
                 </div>
@@ -705,21 +760,27 @@ function render() {
           </div>
         ` : ""}
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-          ${state.cardsCatalog.map((card) => {
-            const qty = state.myCardsMap.get(card.id) || 0;
-            const unlocked = qty > 0;
+        <div class="space-y-10">
+          ${allSections.map((secName, idx) => {
+            const sectionCards = state.cardsCatalog.filter((c) => c.album_section === secName);
+            if (!sectionCards.length) return "";
+            const unlockedInSec = sectionCards.filter((c) => (state.myCardsMap.get(c.id) || 0) > 0).length;
+
             return `
-              <div class="p-3.5 rounded-xl border ${unlocked ? "bg-slate-950 border-slate-700" : "bg-slate-950/40 border-slate-800/60 opacity-55"}">
-                <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
-                  <span>${card.number_code}</span>
-                  <span>${card.rarity}</span>
+              <section>
+                <div class="flex items-center justify-between border-b border-amber-500/30 pb-2 mb-4">
+                  <h3 class="text-lg font-bold text-amber-300">Sección ${idx + 1}: ${secName}</h3>
+                  <span class="text-xs px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-slate-300">
+                    ${unlockedInSec} / ${sectionCards.length} completadas
+                  </span>
                 </div>
-                <div class="text-2xl mb-1">${unlocked ? card.emoji : "❓"}</div>
-                <div class="font-semibold text-sm">${unlocked ? card.name : "Figurita bloqueada"}</div>
-                <div class="text-xs text-slate-400 mt-0.5">${card.album_section}</div>
-                ${qty > 1 ? `<div class="mt-2 inline-block text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">x${qty}</div>` : ""}
-              </div>`;
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+                  ${sectionCards.map((card) => {
+                    const unlocked = (state.myCardsMap.get(card.id) || 0) > 0;
+                    return getPokemonStyleCardArt(card, unlocked);
+                  }).join("")}
+                </div>
+              </section>`;
           }).join("")}
         </div>
       </div>`;
